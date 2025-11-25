@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: expense-tracker-backend-prod
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: ${MONGODB_URI}
+      JWT_SECRET: ${JWT_SECRET}
+      ML_SERVICE_URL: http://ml-service:8000
+      CORS_ORIGIN: ${CORS_ORIGIN}
+    depends_on:
+      - ml-service
+    networks:
+      - expense-tracker-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: expense-tracker-ml-prod
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: /app/models
+      LOG_LEVEL: info
+    volumes:
+      - ml_models:/app/models
+    networks:
+      - expense-tracker-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  ml_models:
+    driver: local
+
+networks:
+  expense-tracker-network:
+    driver: bridge
